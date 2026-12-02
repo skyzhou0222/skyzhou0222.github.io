@@ -39,6 +39,7 @@ const entries=workGroups.flatMap(group=>works.filter(w=>w.category===group.id).m
         </button>)}
       </div>
     </div>
+    <p class="atlas-gesture-hint" data-gesture-hint aria-hidden="true"><span>滚轮缩放 · 拖动平移</span><span>双指缩放 · 单指拖动</span></p>
     <div class="atlas-tools" aria-label="地图视图控制">
       <button type="button" data-zoom="in" aria-label="放大地图" title="放大">+</button><button type="button" data-zoom="out" aria-label="缩小地图" title="缩小">−</button>
       <button type="button" data-fit aria-label="查看全图" title="查看全图"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.7 6a6.1 6.1 0 1 0 .5 6m-.5-6V2.6M15.7 6h-3.5"/></svg></button>

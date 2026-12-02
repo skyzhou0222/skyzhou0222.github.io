@@ -30,12 +30,12 @@ const selected = [
   ].map(({ id, ...entry }) => ({ ...entry, work: pick(id), meta: '历史设计作品' })),
 ];
 const crafts = [
-  { title: '用户体验设计', description: '沿着实际操作，把复杂任务拆成清楚的步骤。' },
-  { title: '用户研究', description: '观察用户怎样学习、怎样工作，找到卡住的那一步。' },
-  { title: '业务流程设计', description: '明确谁来接手一张工单，以及怎样继续处理。' },
+  { title: '用户体验设计', description: '在 K12 学习中心，把找课、上课和课后任务排清楚。' },
+  { title: '用户研究', description: '从美业门店和顾客两端，梳理一次预约怎样完成。' },
+  { title: '业务流程设计', description: '在 WeC Bot 中，区分补充留言与转交工单。' },
   { title: 'Prompt 设计', description: '为求助、购买意向与产品反馈分别定义提取规则。' },
   { title: 'AI 工作流', description: '把模型分析、原帖核对和人工跟进接进业务流程。' },
-  { title: '数据治理', description: '给分散表格里的产品、记录和出处建立关联。' },
+  { title: '数据治理', description: '在 WESION 中台，让每个 Bug 主题都可回到原始记录。' },
 ];
 const facts = [
   { title: '在深圳做产品', body: '现任世野科技数字化产品工程师，关注企业效率工具与 AI 应用。', image: platform.cover, alt: 'WESION 中台的 Bug 主题分析界面', credit: platform.title },
@@ -64,7 +64,7 @@ const skills = [
           <div class="sk-crafts" data-crafts aria-label="六项工作能力">
             <div class="sk-craft-info">{crafts.map((craft, i) => <div data-craft-copy={i} hidden={i !== 0}><h2>{craft.title}</h2><p>{craft.description}</p></div>)}</div>
             <div class="sk-craft-controls" hidden>
-              <div class="sk-dot-list" role="group" aria-label="选择能力">{crafts.map((craft, i) => <button type="button" data-craft-dot={i} aria-label={craft.title} aria-pressed={i === 0}><i aria-hidden="true"></i></button>)}</div>
+              <div class="sk-dot-list" role="group" aria-label="选择能力">{crafts.map((craft, i) => <button type="button" data-craft-dot={i} aria-label={craft.title} aria-pressed={i === 0}><svg aria-hidden="true" viewBox="0 0 24 24"><circle class="sk-dot-track" cx="12" cy="12" r="9" /><circle class="sk-dot-progress" cx="12" cy="12" r="9" pathLength="100" /></svg><i aria-hidden="true"></i></button>)}</div>
               <button class="sk-play" type="button" data-craft-play aria-label="暂停自动切换" title="暂停自动切换"><span aria-hidden="true">Ⅱ</span></button>
             </div>
           </div>
@@ -103,9 +103,9 @@ const skills = [
     <section id="work" class="sk-selected" aria-labelledby="work-title" data-projects>
       <div class="sk-selected-pin" data-projects-pin>
         <div class="sk-width sk-section-head"><h2 id="work-title">精选作品</h2><a class="sk-inline-link" href="/work/">全部 {works.length} 件作品 <span aria-hidden="true">↗</span></a></div>
-        <div class="sk-project-viewport" data-projects-viewport aria-label="精选作品列表">
+        <div class="sk-project-viewport" data-projects-viewport role="region" aria-label="精选作品，左右方向键切换，Home 和 End 跳到首尾">
           <div class="sk-project-track" data-projects-track>{selected.map(({ work, title, subject, note, meta }, i) => <article class="sk-work-card" data-work-card={i}>
-            <a class="sk-work-image" data-design={work.id} data-work-preview={work.id} href={work.href} aria-label={`阅读${title}`}><img src={work.cover} alt={title} loading="lazy" width="1000" height="560" /></a>
+            <a class="sk-work-image" data-design={work.id} data-work-preview={work.id} href={work.href} tabindex="-1" aria-label={`阅读${title}`}><img src={work.cover} alt={title} loading="lazy" width="1000" height="560" /></a>
             <div class="sk-card-detail"><span class="sk-card-subject">{subject}</span><h3><a href={work.href} data-work-preview={work.id}>{title} <span aria-hidden="true">↗</span></a></h3><p>{note}</p><small>{meta}</small></div>
           </article>)}</div>
         </div>

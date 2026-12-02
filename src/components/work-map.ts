@@ -22,28 +22,37 @@ export function mountAtlas(root:HTMLElement){
   const zones=all<HTMLButtonElement>('[data-zone]'), groupButtons=all<HTMLButtonElement>('[data-group]');
   const viewButtons=all<HTMLButtonElement>('[data-view]');
   const plus=el<HTMLButtonElement>('[data-zoom=in]'),minus=el<HTMLButtonElement>('[data-zoom=out]');
+  const hint=el('[data-gesture-hint]');
+  const dismissHint=()=>hint.classList.add('is-dismissed');
   const output=el<HTMLOutputElement>('[data-zoom-output]');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   let mode:State['mode']='map',group='all',selected='';
   const camera:Camera={x:0,y:0,zoom:1};
   const pts=new Map<number,Point>();
   let start:Point|null=null,moved=false,vel:Point={x:0,y:0},time=0;
-  let anim=0,timer=0, goal:Camera|null=null, previousSize:Point|null=null;
+  let anim=0,timer=0, previousSize:Point|null=null;
   let focusBack:HTMLElement|null=null;
+  let wheelGoal:Camera|null=null;
+  let closingViaHistory=false;
+  let wheelFrame=0;
+  let smoothWheel=false;
   function fitZoom(){
     return clamp(Math.min((vp.clientWidth-56)/(size.w-110),(vp.clientHeight-100)/(size.h-180)),.075,1);
   }
-  function stayInBounds(){
-    const w=vp.clientWidth,h=vp.clientHeight,z=camera.zoom;
+  function stayInBounds(view:Camera=camera){
+    const w=vp.clientWidth,h=vp.clientHeight,z=view.zoom;
     const padX=Math.min(180,w*.33),padY=Math.min(160,h*.30);
-    camera.x=clamp(camera.x,padX-size.w*z,w-padX);
-    camera.y=clamp(camera.y,padY-size.h*z,h-padY);
+    view.x=clamp(view.x,padX-size.w*z,w-padX);
+    view.y=clamp(view.y,padY-size.h*z,h-padY);
+  }
+  function positionLayer(){
+    layer.style.transform=`translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.zoom})`;
   }
   function paint(){
     if(!vp.clientWidth)return;
     stayInBounds();
     const {x,y,zoom:z}=camera,w=vp.clientWidth,h=vp.clientHeight;
-    layer.style.transform=`translate3d(${x}px,${y}px,0) scale(${z})`;
+    positionLayer();
     layer.style.setProperty('--atlas-inverse',String(1/z));
     vp.style.setProperty('--atlas-dot',76*z+'px');vp.style.setProperty('--atlas-grid',380*z+'px');
     vp.style.setProperty('--atlas-x',x+'px');vp.style.setProperty('--atlas-y',y+'px');
@@ -62,17 +71,19 @@ export function mountAtlas(root:HTMLElement){
     try{history.replaceState({...history.state,skyAtlas:state()},'',u);}catch{/* In-page navigation still works without persisted history. */}
   }
   function later(){clearTimeout(timer);timer=window.setTimeout(save,150);}
-  function halt(){cancelAnimationFrame(anim);anim=0;goal=null;}
+  function halt(){
+    cancelAnimationFrame(anim);anim=0;
+    cancelAnimationFrame(wheelFrame);wheelFrame=0;wheelGoal=null;
+  }
   function glide(target:Camera,animate=true,duration=330){
     halt();
     if(!animate||reduce.matches){Object.assign(camera,target);paint();later();return;}
-    goal=target;
     const from={...camera},t0=performance.now();
     const step=(t:number)=>{
       const p=Math.min(1,(t-t0)/duration),k=1-Math.pow(1-p,3);
       camera.x=from.x+(target.x-from.x)*k;camera.y=from.y+(target.y-from.y)*k;camera.zoom=from.zoom+(target.zoom-from.zoom)*k;
       paint();
-      if(p<1)anim=requestAnimationFrame(step);else{anim=0;goal=null;later();}
+      if(p<1)anim=requestAnimationFrame(step);else{anim=0;later();}
     };
     anim=requestAnimationFrame(step);
   }
@@ -87,10 +98,38 @@ export function mountAtlas(root:HTMLElement){
     const top=w<620?Math.max(42,h*.15):Math.max(55,h*.14);
     glide({x:left-820*z,y:top-445*z,zoom:z},false);
   }
-  function zoomAt(factor:number,p:Point){
-    // Accumulate consecutive trackpad events against the destination so each zoom holds its pointer anchor.
-    const old=goal??camera,z=clamp(old.zoom*factor,fitZoom(),maxZoom);
-    glide({zoom:z,x:p.x-(p.x-old.x)*z/old.zoom,y:p.y-(p.y-old.y)*z/old.zoom},true,135);
+  function zoomAt(factor:number,p:Point,smooth=true){
+    if(!wheelGoal){
+      // A finger or wheel takes control at the visible camera position, including mid-flight.
+      halt();
+      wheelGoal={...camera};
+    }
+    const old=wheelGoal, zoom=clamp(old.zoom*factor,fitZoom(),maxZoom);
+    wheelGoal={zoom,x:p.x-(p.x-old.x)*zoom/old.zoom,y:p.y-(p.y-old.y)*zoom/old.zoom};
+    stayInBounds(wheelGoal);
+    smoothWheel=smooth&&!reduce.matches;
+    if(!smoothWheel){
+      // Queue the latest compositor transform immediately. Labels and grid update together once per frame.
+      Object.assign(camera,wheelGoal);
+      positionLayer();
+    }
+    if(wheelFrame)return;
+    let last=performance.now();
+    function tick(now:number){
+      const target=wheelGoal;
+      if(!target)return;
+      const dt=clamp(now-last,1,64);last=now;
+      const blend=smoothWheel?1-Math.exp(-dt/36):1;
+      camera.x+=(target.x-camera.x)*blend;
+      camera.y+=(target.y-camera.y)*blend;
+      camera.zoom+=(target.zoom-camera.zoom)*blend;
+      const done=blend===1 || (Math.abs(target.zoom-camera.zoom)<.00015 && Math.hypot(target.x-camera.x,target.y-camera.y)<.15);
+      if(done)Object.assign(camera,target);
+      paint();
+      if(done){wheelGoal=null;wheelFrame=0;later();}
+      else wheelFrame=requestAnimationFrame(tick);
+    }
+    wheelFrame=requestAnimationFrame(tick);
   }
   function locate(id:string){
     const g=groups.get(id);
@@ -117,7 +156,12 @@ export function mountAtlas(root:HTMLElement){
   function openSummary(id:string,source?:HTMLElement){
     const w=works.get(id);
     if(!w)return;
-    halt();selected=id;focusBack=source??pins.find(p=>p.entry.id===id)?.node??vp;
+    halt();
+    if(source&&!selected){
+      save();
+      try{history.pushState({...history.state,skyAtlasOverlay:true},'','#'+id);}catch{}
+    }
+    selected=id;focusBack=source??pins.find(p=>p.entry.id===id)?.node??vp;
     fill('[data-category]',groups.get(w.category)!.title);fill('[data-title]',w.title);
     fill('[data-problem]',w.problem);el('[data-problem-block]').hidden=!w.problem;
     fill('[data-description]',w.summary);el('[data-contribution-label]').hidden=!w.problem;
@@ -128,6 +172,10 @@ export function mountAtlas(root:HTMLElement){
     dialog.scrollTop=0;el('[data-close]').focus({preventScroll:true});save();
   }
   function closeSummary(restoreFocus=true){
+    if(history.state?.skyAtlasOverlay){
+      if(!closingViaHistory){closingViaHistory=true;history.back();}
+      return;
+    }
     if(dialog.open)dialog.close();
     selected='';
     if(restoreFocus)focusBack?.focus({preventScroll:true});
@@ -139,7 +187,8 @@ export function mountAtlas(root:HTMLElement){
     try{sessionStorage.setItem('skyAtlasReturn',JSON.stringify({page:a.href,state:state()}));}catch{}
   }
   function restore(){
-    halt();
+    halt();closingViaHistory=false;
+    const returnFocus=dialog.open?focusBack:null;
     if(dialog.open)dialog.close();
     selected='';
     const id=location.hash.slice(1);
@@ -154,7 +203,7 @@ export function mountAtlas(root:HTMLElement){
     }
     if(s?.version===2 && ['map','list'].includes(s.mode)&&s.camera&&Object.values(s.camera).every(Number.isFinite)&&(!id||id===s.selected)){
       setView(s.mode);setGroup(s.group);Object.assign(camera,s.camera);paint();
-      if(s.selected)openSummary(s.selected);return;
+      if(s.selected)openSummary(s.selected);else returnFocus?.focus({preventScroll:true});return;
     }
     setView('map');setGroup('all');home();
     if(works.has(id)){const w=works.get(id)!;center(w.x+171,w.y+130,camera.zoom,false);openSummary(id);}
@@ -168,7 +217,10 @@ export function mountAtlas(root:HTMLElement){
     const tick=(t:number)=>{
       const dt=Math.min(40,t-t0);t0=t;
       const decay=Math.exp(-dt/150);vel.x*=decay;vel.y*=decay;
-      camera.x+=vel.x*dt;camera.y+=vel.y*dt;paint();
+      const nextX=camera.x+vel.x*dt,nextY=camera.y+vel.y*dt;
+      camera.x=nextX;camera.y=nextY;paint();
+      if(camera.x!==nextX)vel.x=0;
+      if(camera.y!==nextY)vel.y=0;
       if(Math.hypot(vel.x,vel.y)>.025)anim=requestAnimationFrame(tick);else{anim=0;later();}
     };
     anim=requestAnimationFrame(tick);
@@ -196,7 +248,9 @@ export function mountAtlas(root:HTMLElement){
   vp.addEventListener('wheel',ev=>{
     ev.preventDefault();
     const pixels=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?vp.clientHeight:1);
-    zoomAt(Math.exp(-clamp(pixels,-180,180)*(ev.ctrlKey ? .009 : .0025)),point(ev));
+    dismissHint();
+    const notchedWheel=ev.deltaMode!==0 || (!ev.ctrlKey&&Math.abs(pixels)>=48);
+    zoomAt(Math.exp(-clamp(pixels,-200,200)*(ev.ctrlKey ? .007 : .0018)),point(ev),notchedWheel);
   },{passive:false});
   vp.addEventListener('keydown',ev=>{
     if(ev.target!==vp)return;
@@ -215,6 +269,12 @@ export function mountAtlas(root:HTMLElement){
       if(x<32||x>vp.clientWidth-32||y<32||y>vp.clientHeight-58)center(work.x+171,work.y+125,camera.zoom,false);
     });
   });
+  function cancelGesture(){
+    pts.clear();start=null;vel={x:0,y:0};moved=false;
+    vp.classList.remove('is-dragging');halt();later();
+  }
+  window.addEventListener('blur',cancelGesture);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();});
   vp.addEventListener('pointerdown',ev=>{
     if(ev.pointerType==='mouse'&&ev.button!==0)return;
     halt();const p=point(ev);pts.set(ev.pointerId,p);
@@ -223,13 +283,15 @@ export function mountAtlas(root:HTMLElement){
   });
   window.addEventListener('pointermove',ev=>{
     if(!pts.has(ev.pointerId))return;
+    if(ev.pointerType==='mouse'&&ev.buttons===0){cancelGesture();return;}
     const old=[...pts.values()],previous=pts.get(ev.pointerId)!,now=point(ev);
     pts.set(ev.pointerId,now);const current=[...pts.values()];
     if(current.length===1){
       if(!moved&&start&&dist(start,now)<5)return;
       const from=moved?previous:start??previous,dx=now.x-from.x,dy=now.y-from.y;
-      const stamp=performance.now(),dt=Math.max(10,stamp-time);time=stamp;
-      vel={x:clamp(vel.x*.34+dx/dt*.66,-2.7,2.7),y:clamp(vel.y*.34+dy/dt*.66,-2.7,2.7)};
+      const stamp=performance.now(),dt=Math.max(4,stamp-time);time=stamp;
+      const weight=1-Math.exp(-dt/22);
+      vel={x:clamp(vel.x+(dx/dt-vel.x)*weight,-2.7,2.7),y:clamp(vel.y+(dy/dt-vel.y)*weight,-2.7,2.7)};
       camera.x+=dx;camera.y+=dy;moved=true;
     }else if(current.length===2){
       const a=middle(old[0],old[1]),b=middle(current[0],current[1]);
@@ -237,10 +299,13 @@ export function mountAtlas(root:HTMLElement){
       camera.x=b.x-(a.x-camera.x)*z/camera.zoom;camera.y=b.y-(a.y-camera.y)*z/camera.zoom;camera.zoom=z;
       moved=true;vel={x:0,y:0};
     }
+    dismissHint();
+    if(!vp.hasPointerCapture(ev.pointerId)&&ev.isTrusted)vp.setPointerCapture(ev.pointerId);
     vp.classList.add('is-dragging');paint();
   });
   function release(ev:PointerEvent){
     if(!pts.delete(ev.pointerId))return;
+    if(pts.size){start=[...pts.values()][0];time=performance.now();vel={x:0,y:0};}
     if(!pts.size){start=null;vp.classList.remove('is-dragging');if(moved&&ev.type!=='pointercancel')coast();else later();}
   }
   window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);

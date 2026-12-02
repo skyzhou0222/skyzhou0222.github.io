@@ -13,19 +13,19 @@
   .page-wipe i,.wipe-intro {position:absolute;inset:0}
   .page-wipe i {background:var(--strip);transform:translateX(-101%)}
   .wipe-intro {background:#302923;color:#f3e7d5;display:grid;place-items:center;font:900 clamp(44px,9vw,142px)/1 system-ui,sans-serif;letter-spacing:-.06em}
-  @keyframes wipe-word {from{opacity:0;transform:translateY(.2em);letter-spacing:.04em}to{opacity:1;transform:none}}
+  @keyframes wipe-word {from{opacity:0;transform:translateY(.2em)}to{opacity:1;transform:none}}
   @keyframes wipe-screen {0%,54%{visibility:visible}55%,100%{visibility:hidden}}
   @keyframes strip-pass {0%{transform:translateX(-101%)}42%,49%{transform:translateX(0)}100%{transform:translateX(101%)}}
-  @keyframes strip-close {from{transform:translateX(-101%)}to{transform:none}}
+  @keyframes strip-peel {from{transform:none}to{transform:translateX(101%)}}
   @keyframes swipe-end {to{visibility:hidden}}
   @media (scripting:enabled) and (prefers-reduced-motion:no-preference){
-    .page-wipe {display:block;animation:swipe-end .001s 1.48s forwards}
-    .wipe-intro {animation:wipe-screen 1.2s forwards}
-    .wipe-intro span {animation:wipe-word .36s ease-out both}
-    .page-wipe i {animation:strip-pass .93s cubic-bezier(.63,.02,.27,1) calc(.24s + var(--delay)) both}
-    .page-wipe.exiting {animation:none;visibility:visible}
-    .page-wipe.exiting .wipe-intro {display:none}
-    .page-wipe.exiting i {animation:strip-close .25s cubic-bezier(.55,.05,.35,1) var(--delay) both}
+    :global(html[data-entry]) .page-wipe {display:block;animation:swipe-end .001s .93s forwards}
+    :global(html[data-entry="intro"]) .wipe-intro {animation:wipe-screen .75s forwards}
+    :global(html[data-entry="intro"]) .wipe-intro span {animation:wipe-word .22s ease-out both}
+    :global(html[data-entry="intro"]) .page-wipe i {animation:strip-pass .59s cubic-bezier(.63,.02,.27,1) calc(.10s + var(--delay)) both}
+    :global(html[data-entry="route"]) .page-wipe {animation-delay:.35s}
+    :global(html[data-entry="route"]) .wipe-intro {display:none}
+    :global(html[data-entry="route"]) .page-wipe i {animation:strip-peel .23s cubic-bezier(.45,.02,.25,1) calc((220ms - var(--delay)) * .5) both}
   }
   .sound-choice[hidden]{display:none}
   .sound-choice {position:fixed;z-index:54;right:clamp(16px,2vw,34px);bottom:clamp(16px,2vw,34px);width:min(342px,calc(100% - 32px));padding:20px 21px;background:#fffcf8f7;backdrop-filter:blur(14px);color:#302923;border:1px solid #e7dbce;box-shadow:0 7px 24px #30292312;border-radius:19px}
@@ -37,29 +37,46 @@
 </style>
 <script>
   const curtain = document.querySelector<HTMLElement>('.page-wipe');
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  let leaving = false;
-  document.addEventListener('click', event => {
-    if (!curtain || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
-      event.shiftKey || event.altKey || reduced.matches) return;
-    const a = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
-    if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
-    const next = new URL(a.href);
-    if (next.origin !== location.origin || next.pathname === location.pathname ||
-      !next.pathname.endsWith('/')) return;
-    event.preventDefault();
-    if (leaving) return;
-    leaving = true;
-    curtain.classList.add('exiting');
-    window.setTimeout(() => location.assign(next.href), 465);
+  // Native links can start fetching immediately. The receiving page owns the reveal.
+  function clearEntry() { delete document.documentElement.dataset.entry; }
+  curtain?.addEventListener('animationend', event => {
+    if (event.target === curtain) clearEntry();
   });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted && curtain) {
-      curtain.classList.remove('exiting');
-      curtain.getAnimations({subtree:true}).forEach(a => a.finish());
-      leaving = false;
+  window.addEventListener('pageshow', event => { if (event.persisted) clearEntry(); });
+  window.addEventListener('pagehide', clearEntry);
+  document.addEventListener('keydown', clearEntry, {once:true});
+
+  // Warm just the document a visitor is about to open; leave artwork lazy.
+  const connection = (navigator as Navigator & {connection?: {saveData?:boolean; effectiveType?:string}}).connection;
+  if (document.createElement('link').relList.supports('prefetch') && !connection?.saveData &&
+    !['slow-2g','2g'].includes(connection?.effectiveType || '')) {
+    const warmed = new Set<string>();
+    let pending = 0;
+    const cancel = () => window.clearTimeout(pending);
+    function hint(event: Event) {
+      cancel();
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
+      if (!link || document.hidden || warmed.size >= 4 || link.hasAttribute('download') ||
+        link.hasAttribute('data-work-preview') || (link.target && link.target !== '_self')) return;
+      const url = new URL(link.href);
+      if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.pathname === location.pathname) return;
+      url.hash = '';
+      if (warmed.has(url.href)) return;
+      pending = window.setTimeout(() => {
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch';
+        hint.href = url.href;
+        warmed.add(url.href);
+        document.head.append(hint);
+      }, 100);
     }
-  });
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+      document.addEventListener('pointerover',hint);
+      document.addEventListener('pointerout',cancel);
+    }
+    document.addEventListener('focusin',hint);
+    document.addEventListener('focusout',cancel);
+  }
 
   const toggle = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
   const prompt = document.querySelector<HTMLElement>('[data-sound-choice]');

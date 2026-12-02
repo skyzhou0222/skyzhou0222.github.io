@@ -21,7 +21,11 @@
 .sk-dot-list button { position: relative; width: 28px; height: 30px; }
 .sk-dot-list i { position: relative; display: block; width: 6px; height: 6px; border-radius: 50%; background: #c8b3a2; }
 .sk-dot-list button[aria-pressed="true"] i { background: var(--sk-orange); }
-.sk-dot-list button[aria-pressed="true"]::before { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--sk-orange) var(--craft-angle, 360deg), #edddd2 0); mask-image: radial-gradient(circle, transparent 54%, black 59%); }
+.sk-dot-list svg { position:absolute; width:21px; height:21px; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); display:none; }
+.sk-dot-list button[aria-pressed="true"] svg { display:block; }
+.sk-dot-list svg circle { fill:none; stroke-width:1.8; }
+.sk-dot-track { stroke:#edddd2; }
+.sk-dot-progress { stroke:var(--sk-orange); stroke-dasharray:100; stroke-dashoffset:100; stroke-linecap:round; }
 .sk-play { font: 650 13px/1 sans-serif; width: 27px; height: 28px; }
 .sk-banner { position: relative; isolation: isolate; overflow: hidden; border-radius: clamp(18px, 2vw, 34px); height: clamp(255px, min(29vw, 43svh), 540px); background: #302e28; }
 .sk-banner-art { position: absolute; inset: -3%; overflow: hidden; background: linear-gradient(114deg,#554d38 1%, #695c47 30%, #6c5844 64%, #ac7d5a); transform: translate3d(0,var(--banner-shift,0px),0) scale(var(--banner-scale,1)); transform-origin: 62% 50%; }
@@ -154,3 +158,39 @@
 .sk-summary-copy dl { margin:16px 0 20px; }
 .sk-summary-copy dl>div { display:grid; grid-template-columns:max-content 1fr; align-items:baseline; gap:13px; padding:4px 0; }
 .sk-summary-copy dd { margin:0; }
+
+.sk-selected[data-scrub] .sk-project-viewport { touch-action:pan-y pinch-zoom; }
+.sk-project-viewport:focus-visible { outline:2px solid var(--sk-orange); outline-offset:-3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .sk-craft-info > div:not([hidden]), .sk-skill[open] .sk-skill-detail { animation:sk-copy-enter .22s ease-out both; }
+  .sk-selected[data-scrub] .sk-work-image { transition:opacity .22s ease-out; }
+  .sk-selected[data-scrub] .sk-work-card:not([data-active]):not(:focus-within):not(:hover) .sk-work-image { opacity:.78; }
+  @keyframes sk-copy-enter { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+}
+
+/* Keep the native disclosure and dialog semantics during the visual transitions. */
+@media (prefers-reduced-motion:no-preference) {
+  .sk-skill summary i::after {transition:transform .19s ease-out}
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    .sk-skill::details-content {
+      interpolate-size:allow-keywords;
+      overflow:clip;
+      block-size:0;
+      opacity:0;
+      transition:block-size .22s cubic-bezier(.2,.72,.25,1), opacity .16s, content-visibility .22s allow-discrete;
+    }
+    .sk-skill[open]::details-content {block-size:auto;opacity:1}
+  }
+  .sk-summary {
+    opacity:0;
+    transform:translateY(9px) scale(.99);
+    transition:opacity .16s ease-out, transform .18s ease-out, overlay .18s allow-discrete, display .18s allow-discrete;
+  }
+  .sk-summary[open] {opacity:1;transform:none}
+  .sk-summary::backdrop {opacity:0;transition:opacity .16s, overlay .18s allow-discrete, display .18s allow-discrete}
+  .sk-summary[open]::backdrop {opacity:1}
+  @starting-style {
+    .sk-summary[open] {opacity:0;transform:translateY(9px) scale(.99)}
+    .sk-summary[open]::backdrop {opacity:0}
+  }
+}

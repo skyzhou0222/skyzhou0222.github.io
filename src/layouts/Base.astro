@@ -28,8 +28,23 @@ const sections = [
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/assets/sky-logo-icon-v2.svg" />
     <title>{pageTitle}</title>
+    <script is:inline>
+      // Set the entry treatment before first paint. History and deep links open directly.
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const nav = performance.getEntriesByType('navigation')[0];
+        if (nav?.type === 'navigate' || nav?.type === 'reload') {
+          let first = location.pathname === '/';
+          try {
+            first = first && !sessionStorage.getItem('sky.intro');
+            sessionStorage.setItem('sky.intro', 'seen');
+          } catch {}
+          document.documentElement.dataset.entry = first ? 'intro' : 'route';
+        }
+      }
+    </script>
   </head>
   <body>
+    <SiteEffects />
     <a class="skip-link" href="#main">跳到正文</a>
     <header class="masthead">
       <div class="masthead-inner">
@@ -40,7 +55,7 @@ const sections = [
         <details class="site-menu">
           <summary aria-label="站点菜单"><i></i><i></i></summary>
           <nav aria-label="主导航">
-            {sections.map(([id, label]) => <a href={`/#${id}`}>{label}</a>)}
+            {sections.map(([id, label]) => <a data-section-link={id} href={`/#${id}`}><span class="nav-label"><span>{label}</span><span aria-hidden="true">{label}</span></span></a>)}
             <a class="map-link" href="/work/" aria-current={Astro.url.pathname === '/work/' ? 'page' : undefined}>作品地图 <span aria-hidden="true">↗</span></a>
           </nav>
         </details>
@@ -54,7 +69,6 @@ const sections = [
       <a class="footer-name" href="/">周国翔 / Sky</a>
       <a href="/archives/">历史作品归档</a>
     </footer>
-    <SiteEffects />
   </body>
 </html>
 <style>
@@ -92,11 +106,62 @@ const sections = [
     .site-menu nav a.map-link {color:white;justify-self:start;font-size:15px;line-height:1.15;margin-top:15px;padding:10px 16px}
     .identity {margin-right:auto}
   }
+  .site-menu nav [data-section-link] {position:relative}
+  @media(min-width:901px) {
+    .site-menu nav [data-section-link]::after {content:"";position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--terracotta);transform:scaleX(0);transform-origin:left;transition:transform .22s ease-out}
+    .site-menu nav [data-section-link]:is(:hover,:focus-visible,[aria-current])::after {transform:scaleX(1)}
+  }
+  .nav-label {display:inline-grid;vertical-align:middle;overflow:hidden;line-height:1.5}
+  .nav-label span {grid-area:1/1;transition:transform .28s cubic-bezier(.22,.75,.22,1)}
+  .nav-label span[aria-hidden] {transform:translateY(110%)}
+  @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    a:hover .nav-label span:first-child {transform:translateY(-110%)}
+    a:hover .nav-label span[aria-hidden] {transform:translateY(0)}
+  }
+  @media(max-width:900px) {
+    .site-menu nav {overscroll-behavior:contain}
+    .site-menu nav a[aria-current] {color:#ffbf9c}
+    .site-menu nav a:focus-visible {outline:2px solid #ffbf9c;outline-offset:2px}
+    @media(prefers-reduced-motion:no-preference) {
+      .site-menu[open] nav {animation:menu-in .23s cubic-bezier(.2,.72,.25,1) both;transform-origin:top}
+      @keyframes menu-in {from{opacity:.2;transform:translateY(-.65rem)}to{opacity:1;transform:none}}
+    }
+  }
   @media print {.masthead {display:none}}
 </style>
 <script>
   const menu = document.querySelector<HTMLDetailsElement>('.site-menu');
   const desktop = matchMedia('(min-width:901px)');
+  // A thin band beneath the header picks the current chapter, including long pinned scenes.
+  if (menu && location.pathname === '/') {
+    const links = [...menu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')];
+    const sections = links.map(link => document.getElementById(link.dataset.sectionLink!));
+    let observer: IntersectionObserver;
+    let current = -1;
+    const update = () => {
+      const line = Math.round(innerHeight * .25);
+      let index = 0;
+      sections.forEach((section, i) => {
+        if (section && section.getBoundingClientRect().top <= line + 1) index = i;
+      });
+      if (index === current) return;
+      current = index;
+      links.forEach((link, i) => {
+        if (i === current) link.setAttribute('aria-current','location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const watch = () => {
+      observer?.disconnect();
+      const line = Math.round(innerHeight * .25);
+      observer = new IntersectionObserver(update, {rootMargin:`-${line}px 0px -${Math.max(0, innerHeight-line-2)}px 0px`});
+      sections.forEach(section => { if (section) observer.observe(section); });
+      update();
+    };
+    watch();
+    window.addEventListener('resize',watch);
+    window.addEventListener('pageshow',update);
+  }
   if (menu) {
     const syncLayout = () => { menu.open = desktop.matches; };
     desktop.addEventListener('change', syncLayout);
