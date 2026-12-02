@@ -2,7 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import '../../styles/reading.css';
-import ProjectVisual from '../../components/ProjectVisual.astro';
+import CaseEvidenceLead from '../../components/CaseEvidenceLead.astro';
 import CaseTabs from '../../components/CaseTabs.astro';
 export async function getStaticPaths() {
   const all = (await getCollection('projects')).sort((a,b) => a.data.order - b.data.order);
@@ -15,12 +15,16 @@ const { Content, headings } = await render(project);
   <div class="wrap reading-page">
     <header class="case-header">
       <a class="back-link" href="/work/">← 返回作品地图</a>
-      <p class="eyebrow">CASE STUDY / {String(project.data.order).padStart(2,'0')}</p>
-      <h1>{project.data.title}</h1><p class="case-subtitle">{project.data.subtitle}</p>
-      <p class="case-description">{project.data.summary}</p>
+      <div class="case-intro">
+        <div>
+          <h1>{project.data.title}</h1>
+          <p class="case-subtitle">{project.data.subtitle}</p>
+          <p class="case-description">{project.data.summary}</p>
+        </div>
+        <CaseEvidenceLead projectId={project.id} />
+      </div>
       <dl class="case-meta"><div><dt>我的角色</dt><dd>{project.data.role}</dd></div><div><dt>项目阶段</dt><dd>{project.data.period}</dd></div><div><dt>交付与使用</dt><dd>{project.data.stage}</dd></div></dl>
     </header>
-    <ProjectVisual type={project.id} large />
     <div class="case-body">
       <aside class="case-nav"><nav aria-label="案例章节"><p class="eyebrow">章节目录</p>{headings.filter(h => h.depth === 2).map((h,i) => <a href={`#${h.slug}`}><span>{String(i+1).padStart(2,'0')}</span>{h.text}</a>)}</nav></aside>
       <article class="prose">{project.id === 'wesion-ai' ? <CaseTabs><Content /></CaseTabs> : <Content />}</article>
@@ -28,3 +32,15 @@ const { Content, headings } = await render(project);
     <a class="next-case" href={`/work/${next.id}/`}><div><p class="eyebrow">NEXT CASE / 下一篇案例</p><h2>{next.data.title}</h2><p>{next.data.subtitle}</p></div><span aria-hidden="true">↗</span></a>
   </div>
 </Base>
+
+<style>
+  .case-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 5vw, 64px);
+  }
+  @media (max-width: 760px) {
+    .case-intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  }
+</style>

@@ -1,0 +1,54 @@
+---
+interface Props { projectId: string }
+const { projectId } = Astro.props;
+---
+{projectId === 'wec-bot' ? (
+  <figure class="evidence-lead">
+    <div class="forum-crop">
+      <img src="/assets/wec/forum-question.webp" width="467" height="181" alt="客户求助详情的设计样例，列出故障类型与安装失败的过程" />
+      <img src="/assets/wec/forum-source-link.webp" width="156" height="40" alt="设计中的「查看源帖内容」入口" />
+    </div>
+    <figcaption>求助详情设计稿 · 脱敏局部。图中是原帖复核入口的设计样例，误判帖原文尚待补充。</figcaption>
+  </figure>
+) : (
+  <figure class="evidence-lead" id="bug-evidence">
+    <details class="bug-sample">
+      <summary>
+        <img class="bug-topics" src="/assets/wesion/bug-topic-selection.webp" width="365" height="175" alt="Bug 主题词云，已选中「睡眠无法唤醒」" />
+        <span class="topic-action"><strong>睡眠无法唤醒</strong><span class="disclose">查看依据</span><span class="collapse">收起依据</span><i aria-hidden="true">⌄</i></span>
+      </summary>
+      <div class="bug-record">
+        <img src="/assets/wesion/bug-evidence.webp" width="758" height="410" alt="同一主题的关联记录，各条均有原文依据字段。内部描述和原文已遮盖。" />
+      </div>
+    </details>
+    <figcaption>真实 Bug 界面 · 2026 年 11 月 12 日。关联记录中的内部描述与原文已遮盖。</figcaption>
+  </figure>
+)}
+
+<style>
+  .evidence-lead {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .forum-crop { padding: 18px; }
+  .forum-crop img { display: block; height: auto; max-width: 100%; }
+  .forum-crop img + img { width: 116px; margin-top: 12px; }
+  figcaption { padding: 11px 16px; background: var(--surface); color: var(--reading-copy); font-size: 12px; line-height: 1.6; }
+  summary { display: block; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 3px solid var(--brand); outline-offset: -4px; }
+  .bug-topics { display: block; width: min(100%, 300px); height: auto; margin: 14px auto; }
+  .topic-action { display: flex; gap: 8px; align-items: center; min-height: 48px; padding: 8px 16px; border-top: 1px solid var(--line); }
+  .topic-action strong { margin-right: auto; }
+  .topic-action i { font-size: 20px; font-style: normal; line-height: 1; }
+  summary:hover .topic-action, summary:focus-visible .topic-action { background: var(--surface); }
+  .collapse, details[open] .disclose { display: none; }
+  details[open] .collapse { display: inline; }
+  details[open] .topic-action i { transform: rotate(180deg); }
+  .bug-record { border-top: 1px solid var(--line); padding: 8px; }
+  .bug-record img { display: block; width: 100%; height: auto; }
+</style>

@@ -1,0 +1,164 @@
+---
+import type { Work } from '../data/works';
+
+interface Props { forum: Work; platform: Work }
+const { forum, platform } = Astro.props;
+const cases = [
+  { work: forum, subject: '论坛分析与售后协作', question: '怎样区分求助、购买意向和反馈？', width: 1168, height: 480 },
+  { work: platform, subject: '企业数据治理', question: '怎样从 AI 归纳的 Bug 主题查回原文？', width: 806, height: 360 },
+];
+---
+<nav class="case-pair" aria-label="两个代表案例">
+  <div class="case-desk">
+    <div class="case-sheets">
+      {cases.map(({ work, subject, question, width, height }, index) =>
+        <a class="case-sheet" href={work.href} aria-label={`阅读 ${work.title} 案例`} aria-describedby={`hero-question-${work.id}`}>
+          <span class="sheet-copy">
+            <span class="sheet-title">{work.title}<i aria-hidden="true">↗</i></span>
+            <span class="sheet-subtitle">
+              <span class="sheet-topic" aria-hidden="true">{subject}</span>
+              <span class="sheet-question" id={`hero-question-${work.id}`}>{question}</span>
+            </span>
+          </span>
+          <img src={work.cover} alt="" width={width} height={height} fetchpriority={index === 0 ? 'high' : 'auto'} />
+        </a>
+      )}
+    </div>
+  </div>
+  <div class="case-footer">
+    <span>项目界面已脱敏</span>
+    <div><a href="/work/">作品地图 <b aria-hidden="true">↗</b></a><a href="#contact">联系我 <b aria-hidden="true">↘</b></a></div>
+  </div>
+</nav>
+
+<style>
+  .case-desk {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: clamp(18px, 2vw, 32px);
+    height: clamp(240px, min(27.6vw, 41svh), 465px);
+    background: linear-gradient(116deg, #6b5949, #87745b 55%, #514d3d);
+  }
+  .case-sheets {
+    position: absolute;
+    inset: 0;
+    transform: translateY(var(--banner-shift, 0px)) scale(var(--banner-scale, 1));
+    transform-origin: center 65%;
+  }
+  .case-sheet {
+    --rotation: -3deg;
+    position: absolute;
+    top: 15%;
+    left: 3.2%;
+    width: 50.5%;
+    min-height: 100%;
+    display: block;
+    padding: clamp(15px, 2vw, 32px);
+    border: 1px solid rgb(255 255 255 / 44%);
+    border-radius: 11px;
+    background: #eac7a3;
+    color: #332922;
+    box-shadow: 0 16px 30px rgb(35 27 18 / 30%);
+    transform: rotate(var(--rotation));
+    transform-origin: 50% 45%;
+  }
+  .case-sheet:nth-child(2) {
+    --rotation: 3deg;
+    top: 23%;
+    left: auto;
+    right: 2.6%;
+    width: 47.5%;
+    color: #26352d;
+    background: #bac8ae;
+  }
+  .sheet-copy, .sheet-subtitle, .sheet-title { display: block; }
+  .sheet-title {
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    font-weight: 800;
+    font-size: clamp(24px, 3.25vw, 54px);
+    letter-spacing: -.055em;
+    line-height: 1.16;
+  }
+  .sheet-title i {
+    display: grid;
+    place-items: center;
+    width: 1.7em;
+    height: 1.7em;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font: normal 600 .42em/1 var(--sans);
+    letter-spacing: 0;
+  }
+  .sheet-subtitle {
+    display: grid;
+    align-items: center;
+    margin: .45em 0 1em;
+    font-size: clamp(13px, 1.08vw, 17px);
+    font-weight: 560;
+    line-height: 1.4;
+  }
+  .sheet-subtitle span { grid-area: 1/1; }
+  .sheet-question { opacity: 1; }
+  .sheet-topic { opacity: 0; }
+  .case-sheet img {
+    width: 100%;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 2px 9px rgb(37 31 24 / 10%);
+  }
+  .case-sheet:focus-visible {
+    z-index: 2;
+    outline: 3px solid white;
+    outline-offset: -7px;
+    box-shadow: inset 0 0 0 9px #513f32;
+  }
+  .case-footer, .case-footer div { display: flex; align-items: center; gap: 18px; }
+  .case-footer { justify-content: space-between; margin-top: 2px; }
+  .case-footer > span { font-size: 11px; color: var(--sk-muted); }
+  .case-footer a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 620; }
+  .case-footer b { color: var(--sk-orange); }
+  .case-footer a:hover { color: var(--sk-orange); }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+    .sheet-topic { opacity: 1; }
+    .sheet-question { opacity: 0; }
+    .case-sheet:is(:hover, :focus-visible) { z-index: 2; }
+    .case-sheet:is(:hover, :focus-visible) .sheet-topic { opacity: 0; }
+    .case-sheet:is(:hover, :focus-visible) .sheet-question { opacity: 1; }
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+    .case-sheet { transition: transform .24s cubic-bezier(.2,.72,.25,1); }
+    .sheet-subtitle span { transition: opacity .16s ease-out; }
+    .case-sheet:is(:hover, :focus-visible) { transform: translateY(-7px) rotate(calc(var(--rotation) * .5)); }
+  }
+  @media (max-width: 640px) {
+    .case-desk { height: auto; background: transparent; overflow: visible; }
+    .case-sheets { position: static; display: grid; gap: 8px; transform: none; }
+    .case-sheet, .case-sheet:nth-child(2) {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 27%;
+      align-items: center;
+      gap: 8px;
+      min-height: 95px;
+      padding: 13px 0 13px 16px;
+      border: 0;
+      border-radius: 13px;
+      box-shadow: none;
+      transform: none;
+    }
+    .sheet-title { font-size: clamp(21px, 5.2vw, 29px); }
+    .sheet-title i { font-size: 11px; }
+    .sheet-subtitle { margin: 7px 0 0; font-size: 12px; }
+    .sheet-topic { display: none; }
+    .case-sheet img { width: 225%; max-width: none; transform: rotate(-5deg) translateY(4%); border-radius: 2px; }
+    .case-sheet:nth-child(2) img { transform: rotate(4deg) translateY(7%); }
+    .case-sheet:focus-visible { outline-color: var(--sk-orange); outline-offset: 2px; }
+  }
+</style>

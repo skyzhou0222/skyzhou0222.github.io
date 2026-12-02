@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+import HeroCasePair from '../components/HeroCasePair.astro';
 import StoryStack from '../components/StoryStack.astro';
 import Contact from '../components/Contact.astro';
-import { profile } from '../data/profile';
+import { experience, profile } from '../data/profile';
 import { getWorks, type Work } from '../data/works';
 import '../styles/home.css';
 
@@ -37,18 +38,32 @@ const crafts = [
   { title: 'AI 工作流', description: '把模型分析、原帖核对和人工跟进接进业务流程。' },
   { title: '数据治理', description: '在 WESION 中台，让每个 Bug 主题都可回到原始记录。' },
 ];
-const facts = [
-  { title: '在深圳做产品', body: '现任世野科技数字化产品工程师，关注企业效率工具与 AI 应用。', image: platform.cover, alt: 'WESION 中台的 Bug 主题分析界面', credit: platform.title },
-  { title: '从体验设计出发', body: '在阿卡索参与在线学习产品的设计与用户研究，在有赞和辰海云梳理企业业务流程。', image: learning.cover, alt: 'K12 在线英语学习平台原作品封面', credit: 'K12 在线英语学习平台' },
-  { title: '把 AI 接进业务', body: '在 WeC Bot 四人团队中负责产品与 UX/UI，编写 Prompt、论坛分析规则并搭建工作流。', image: forum.cover, alt: 'WeC Bot 论坛分析的脱敏界面', credit: forum.title },
-  { title: '持续验证产品', body: '借助 Codex 推进 WESION 的实现与调试，逐条核对 Bug 主题与原始记录的关联。中台仍在持续开发。', image: '/assets/wesion/bug-evidence.webp', alt: 'WESION 中台追溯原文依据的脱敏界面', credit: platform.title },
-];
 const skills = [
-  { title: '用户研究与交互设计', tools: '用户研究 / 任务流程 / 交互原型', text: '先理解用户要完成什么，再决定页面怎样组织。在在线英语学习场景中，我从找课、上课和课后任务梳理学习路径。', example: learning, linkTitle: 'K12 在线英语学习平台' },
-  { title: '企业流程与 SaaS 产品', tools: '服务预约 / 信息架构 / 业务状态', text: '同一次预约，顾客看可选服务与时间，商家要安排资源和处理变更。我从双方的任务出发整理流程、状态与信息层级。', example: booking, linkTitle: '有赞网店预约系统' },
-  { title: 'Prompt 与 AI 工作流', tools: 'Prompt / 毕昇工作流 / 人工核对', text: '我把论坛帖子拆成客户求助、商机线索和产品反馈三个视角，让每类分析都有明确字段，并保留原帖供业务人员判断。', example: forum, linkTitle: forum.title },
-  { title: '售后协作与知识维护', tools: '工单流转 / 角色权限 / 知识审核', text: '我把工单里的信息补充与责任转交拆开，为不同角色定义可执行的动作。知识维护则保留审核路径，供团队复核与更新答案。', example: forum, linkTitle: forum.title },
-  { title: '数据治理与产品验证', tools: '数据口径 / 原文追溯 / Codex 辅助实现', text: '我为来源、产品名称和分析主题建立关联规则，借助 Codex 实现和调试，再回到原始记录检查 AI 的归纳。', example: platform, linkTitle: platform.title },
+  {
+    title: 'Prompt 与 AI 工作流',
+    text: '同一篇帖子可能既提到产品，又描述故障。我为求助、购买意向和产品反馈分别定义提取字段，让业务同事能回到原帖核对。',
+    href: forum.href + '#forum-rules', linkTitle: '查看论坛分类规则',
+  },
+  {
+    title: '数据治理与产品验证',
+    text: '模型把多条 Bug 归到一个主题后，我保留主题与原始记录的关联，方便研发逐条检查归类依据。',
+    href: platform.href + '#bug-evidence', linkTitle: '查看 Bug 主题与原文依据',
+  },
+  {
+    title: '售后流程与责任分工',
+    text: '同事在工单里补一条信息，当前负责人应继续跟进。只有明确执行转交，处理责任才随之变化。',
+    href: forum.href + '#ticket-handoff', linkTitle: '查看工单转交设计',
+  },
+  {
+    title: '企业流程与 SaaS 产品',
+    text: '顾客要约到合适的时段，商家要安排服务。我从这两端梳理预约流程与操作入口。',
+    href: booking.href + '#design-gallery', linkTitle: '查看有赞预约流程设计稿',
+  },
+  {
+    title: '用户研究与交互设计',
+    text: '我围绕找课、上课和课后任务整理学习路径，再把任务拆到 PC 导航和学习中心。',
+    href: learning.href + '#design-approach', linkTitle: '查看在线学习产品的设计思路',
+  },
 ];
 ---
 <Base>
@@ -69,13 +84,15 @@ const skills = [
             </div>
           </div>
         </div>
-        <div class="sk-banner">
-          {heroImage.src ? <img class="sk-banner-photo" src={heroImage.src} alt={heroImage.alt} fetchpriority="high" /> : <div class="sk-banner-art" aria-hidden="true">
-            <div class="sk-sheet sk-sheet-a"><b>{forum.title}</b><img src={forum.cover} alt="" width="1168" height="480" fetchpriority="high" /></div>
-            <div class="sk-sheet sk-sheet-b"><b>{platform.title}</b><img src={platform.cover} alt="" width="806" height="360" /></div>
-          </div>}
-          <div class="sk-banner-bottom"><div class="sk-actions"><a href="#work" class="sk-pill sk-primary">查看作品 <span aria-hidden="true">↘</span></a><a href="#contact" class="sk-pill sk-secondary">联系我 <span aria-hidden="true">↗</span></a></div>{!heroImage.src && <span class="sk-banner-caption">WeC Bot / WESION AI 中台 · 脱敏界面</span>}</div>
-        </div>
+        {heroImage.src ? (
+          <div class="sk-banner">
+            <img class="sk-banner-photo" src={heroImage.src} alt={heroImage.alt} fetchpriority="high" />
+            <div class="sk-banner-bottom"><div class="sk-actions">
+              <a class="sk-pill sk-primary" href={forum.href}>{forum.title} ↗</a>
+              <a class="sk-pill sk-secondary" href={platform.href}>{platform.title} ↗</a>
+            </div></div>
+          </div>
+        ) : <HeroCasePair forum={forum} platform={platform} />}
       </div>
     </section>
 
@@ -86,10 +103,19 @@ const skills = [
         <div class="sk-section-head"><h2 id="facts-title">职业速览</h2><a class="sk-inline-link" href="/about/">完整履历 <span aria-hidden="true">↗</span></a></div>
         <div class="sk-fact-stage">
           <div class="sk-fact-list" aria-label="职业速览条目">
-            {facts.map((fact, i) => <article class="sk-fact-item" data-fact-item={i}><h3><span class="sk-fact-number">{String(i + 1).padStart(2, '0')}</span><span>{fact.title}</span></h3><p>{fact.body}</p><button type="button" class="sk-fact-select" hidden data-fact-select={i} aria-label={`查看：${fact.title}`}></button></article>)}
+            {experience.map((job, i) => <article class="sk-fact-item" data-fact-item={i}>
+              <h3><span class="sk-fact-period">{job.period}</span><span>{job.shortName}</span></h3>
+              <p><strong>{job.role}</strong> · {job.remit}</p>
+              <button class="sk-fact-select" type="button" hidden data-fact-select={i} aria-label={`查看${job.shortName}的任职与职责`}></button>
+            </article>)}
           </div>
           <div class="sk-fact-window" aria-hidden="true">
-            {facts.map((fact, i) => <div data-fact-image={i} class:list={['sk-fact-image', {'is-current': i === 0}]}><img src={fact.image} alt="" width="900" height="560" loading="lazy" /><span>{fact.credit}</span></div>)}
+            {experience.map((job, i) => <div data-fact-image={i} class:list={['sk-fact-image', {'is-current': i === 0}]}>
+              {job.workId ? <>
+                <img src={pick(job.workId).cover} alt="" width="900" height="560" loading="lazy" />
+                <span>{job.workLabel}</span>
+              </> : <div class="sk-fact-type"><small>{job.company}</small><b>{job.field}<br />{job.service}</b><em>{job.role}</em></div>}
+            </div>)}
           </div>
         </div>
       </div>
@@ -97,7 +123,7 @@ const skills = [
 
     <section id="skills" class="sk-skills sk-width" aria-labelledby="skills-title">
       <h2 id="skills-title">我做什么</h2>
-      <div class="sk-skill-list">{skills.map((skill, i) => <details class="sk-skill" name="work-skills" open={i === 0}><summary>{skill.title}<i aria-hidden="true"></i></summary><div class="sk-skill-detail"><p>{skill.text}</p><span>{skill.tools}</span><a href={skill.example.href}>{skill.linkTitle} <b aria-hidden="true">↗</b></a></div></details>)}</div>
+      <div class="sk-skill-list">{skills.map((skill, i) => <details class="sk-skill" name="work-skills" open={i === 0}><summary>{skill.title}<i aria-hidden="true"></i></summary><div class="sk-skill-detail"><p>{skill.text}</p><a href={skill.href}>{skill.linkTitle} <b aria-hidden="true">↗</b></a></div></details>)}</div>
     </section>
 
     <section id="work" class="sk-selected" aria-labelledby="work-title" data-projects>
@@ -105,8 +131,8 @@ const skills = [
         <div class="sk-width sk-section-head"><h2 id="work-title">精选作品</h2><a class="sk-inline-link" href="/work/">全部 {works.length} 件作品 <span aria-hidden="true">↗</span></a></div>
         <div class="sk-project-viewport" data-projects-viewport role="region" aria-label="精选作品，左右方向键切换，Home 和 End 跳到首尾">
           <div class="sk-project-track" data-projects-track>{selected.map(({ work, title, subject, note, meta }, i) => <article class="sk-work-card" data-work-card={i}>
-            <a class="sk-work-image" data-design={work.id} data-work-preview={work.id} href={work.href} tabindex="-1" aria-label={`阅读${title}`}><img src={work.cover} alt={title} loading="lazy" width="1000" height="560" /></a>
-            <div class="sk-card-detail"><span class="sk-card-subject">{subject}</span><h3><a href={work.href} data-work-preview={work.id}>{title} <span aria-hidden="true">↗</span></a></h3><p>{note}</p><small>{meta}</small></div>
+            <a class="sk-work-image" data-design={work.id} href={work.href} tabindex="-1" aria-label={`阅读${title}`}><img src={work.cover} alt={title} loading="lazy" width="1000" height="560" /></a>
+            <div class="sk-card-detail"><div class="sk-card-line"><span class="sk-card-subject">{subject}</span><button type="button" class="sk-card-preview" hidden data-work-preview={work.id} aria-haspopup="dialog" aria-label={`快速预览：${title}`}>快速预览</button></div><h3><a href={work.href}>{title} <span aria-hidden="true">↗</span></a></h3><p>{note}</p><small>{meta}</small></div>
           </article>)}</div>
         </div>
         <div class="sk-width sk-project-controls" hidden><span data-project-counter aria-hidden="true">01 / {String(selected.length).padStart(2, '0')}</span><div><button data-project-prev aria-label="上一件作品">←</button><button data-project-next aria-label="下一件作品">→</button></div></div>

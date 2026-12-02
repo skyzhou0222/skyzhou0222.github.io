@@ -85,11 +85,9 @@ export function mountHome() {
   if (!root) return;
   root.querySelectorAll<HTMLDialogElement>('[data-work-dialog]').forEach(dialog => {
     const close = dialog.querySelector<HTMLButtonElement>('.sk-summary-close')!;
-    root.querySelectorAll<HTMLAnchorElement>(`[data-work-preview="${dialog.dataset.workDialog}"]`).forEach(link => {
-      link.setAttribute('aria-haspopup', 'dialog');
-      link.addEventListener('click', event => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
+    root.querySelectorAll<HTMLButtonElement>(`[data-work-preview="${dialog.dataset.workDialog}"]`).forEach(button => {
+      button.hidden = false;
+      button.addEventListener('click', () => {
         dialog.showModal();
         close.focus({ preventScroll: true });
       });

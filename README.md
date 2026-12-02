@@ -21,7 +21,7 @@ pnpm dev
 | --- | --- |
 | 姓名、邮箱、履历与教育 | `src/data/profile.ts` |
 | 两篇核心案例 | `src/content/projects/`，一篇一个 Markdown 文件 |
-| 首页、能力轮播、职业速览、精选作品 | `src/pages/index.astro` |
+| 首页、能力轮播、精选作品及能力对应的案例链接 | `src/pages/index.astro` |
 | 「关于我」四段滚动叠图 | `src/data/story.ts`，按出现顺序分别填写正文、图片路径、图片描述和图注 |
 | 邮箱入口、联系渠道预留位 | `src/components/Contact.astro` |
 | 作品地图的分类与作品入口 | `src/data/works.ts` |
@@ -35,7 +35,9 @@ pnpm dev
 
 核心案例的封面、本人贡献、业务问题、职责和阶段在对应 Markdown 中维护。更新项目状态时同时更新资料覆盖日期。网站使用已脱敏的实际界面或明确标注的设计稿，归档作品使用原文章发布日期。
 
-首页主视觉在 `src/pages/index.astro` 的 `heroImage` 填入个人照片和描述即可切换，默认使用两张脱敏案例界面。
+首页的两张代表作卡片直接打开案例。桌面悬停或聚焦时显示项目问题，手机常显。问题文案在 `src/components/HeroCasePair.astro`，封面来自案例 Markdown。在 `src/pages/index.astro` 的 `heroImage` 填入个人照片和描述即可切换为照片版，仍有两个案例入口。
+
+职业速览和完整履历共用 `src/data/profile.ts` 的任职记录。WeC Bot 和 WESION 的案例开场配图在 `src/components/CaseEvidenceLead.astro`，与案例 Markdown 的项目判断和阶段说明配套维护。
 
 「关于我」的四个位置始终保留。图片放进 `public/assets/`，再把以 `/assets/` 开头的站内地址填到 `image`。暂时清空某段的 `image` 或 `text`，仍会显示该段的色块或标题。访客开启系统「减少动态效果」时可直接逐段阅读。
 

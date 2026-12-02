@@ -3,8 +3,8 @@ title: WESION AI 中台
 cover: /assets/wesion/bug-topics.webp
 problem: 缺陷和客户反馈分散在不同表格里，团队要弄清一个问题涉及哪些记录、结论从哪里来。
 cardLead: 我设计了 Bug 主题分析的核对流程，让业务人员点开一个 AI 归纳的主题，就能查看关联记录和原文依据。
-subtitle: 连接分散的业务数据，让 AI 进入实际工作。
-summary: 从分散的 Excel 与业务记录出发，统一数据接入、产品身份和来源追溯，逐步承载 Bug／VOC 分析、会议助手与销售分析。
+subtitle: AI 归纳的 Bug 主题，依据在哪条记录里？
+summary: 缺陷记录散在多份表格里。我设计了从主题回到原文的核对流程，并借助 Codex 实现。点开主题后，业务人员可以逐条检查模型引用的描述，再判断它们是否说的是同一个问题。
 role: 产品设计与 AI 辅助实现
 period: 2026 年至今
 stage: 持续开发中 · 统一数据源与业务应用
@@ -72,7 +72,7 @@ updated: '2026-11-12'
 </div>
 <p class="diagram-note">流程示意 · 说明机制，不代表效果评测结果</p>
 
-<figure class="case-evidence"><a href="/assets/wesion/bug-topics.webp" target="_blank" rel="noopener"><img src="/assets/wesion/bug-topics.webp" alt="Bug 主题词云的真实界面局部，分析数量已永久遮盖" width="806" height="360" loading="lazy" /></a><figcaption><b>01 / 先理解主题，再进入记录</b>2026-11-12 读取的 Bug 页面局部。保留通用问题主题及筛选控件，分析数量已脱敏。截图说明界面路径，不用于证明准确率或业务收益。点击可查看大图。</figcaption></figure>
+<figure class="case-evidence"><a href="/assets/wesion/bug-topics.webp" target="_blank" rel="noopener"><img src="/assets/wesion/bug-topics.webp" alt="Bug 主题词云的真实界面局部，分析数量已永久遮盖" width="806" height="360" loading="lazy" /></a><figcaption><b>Bug 主题与筛选控件</b>2026 年 11 月 12 日的真实界面局部，分析数量已脱敏。点击可查看大图。</figcaption></figure>
 
 ### 原文引用可验证，语义正确仍需评测
 
@@ -80,7 +80,7 @@ updated: '2026-11-12'
 
 点击主题后，界面展示关联记录、所属项目与状态、原文依据，让读者能够检查概括是否成立。本版以 Bug 界面展示这条交互路径；VOC 的机制依据产品文档与实现记录说明，尚待补充单独的使用验证。
 
-<figure class="case-evidence"><a href="/assets/wesion/bug-evidence.webp" target="_blank" rel="noopener"><img src="/assets/wesion/bug-evidence.webp" alt="Bug 主题关联明细弹窗，内部描述、项目名称、数量和原文内容已遮盖，保留原文依据字段" width="758" height="410" loading="lazy" /></a><figcaption><b>02 / 让概括有可检查的来源</b>真实界面局部，经本地裁剪与永久遮盖。内部问题描述、项目、数量及原文内容不公开；灰色区域与脱敏说明为后期处理，不是产品原有内容。</figcaption></figure>
+<a href="/assets/wesion/bug-evidence.webp" target="_blank" rel="noopener">查看「睡眠无法唤醒」关联记录大图 ↗</a>
 
 ## 从一次调用到可持续运行
 
